@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekspedisi Negeri Fungsi: Penjaga Menara Aljabar</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel (Fantasy RPG Headers) & Plus Jakarta Sans (Clean Math/UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0b1021;
+      --bg-panel: #131b36;
+      --accent-gold: #fbbf24;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-deep);
+      color: #f1f5f9;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-fantasy {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* RPG Card & Glow Effects */
+    .rpg-panel {
+      background: linear-gradient(145deg, rgba(23, 33, 66, 0.94), rgba(13, 19, 40, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .rpg-btn {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .rpg-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .rpg-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.75); }
+    }
+    .glow-gold {
+      animation: pulseGlow 2.5s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.45s ease-in-out;
+    }
+
+    /* Math Fraction Styling */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      font-weight: 600;
+    }
+    .math-frac > span:first-child {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 4px 1px;
+      line-height: 1.15;
+    }
+    .math-frac > span:last-child {
+      padding: 1px 4px 0;
+      line-height: 1.15;
+    }
+
+    /* Starry Background Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Map Canvas */
+    #world-map-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Ambient Starfield & Magic Particles Background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- TOP HUD BAR (Hidden on Start Screen) -->
+  <header id="game-hud" class="hidden sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 py-2.5">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Player Profile Badge -->
+      <div class="flex items-center gap-3">
+        <div id="hud-avatar" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-xl shadow-lg border border-amber-300/40">
+          ⚔️
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="hud-player-name" class="font-bold text-sm sm:text-base text-white">Petualang</span>
+            <span id="hud-class-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">Ksatria Aljabar</span>
+          </div>
+          <!-- XP Progress -->
+          <div class="flex items-center gap-2 mt-1">
+            <div class="w-24 sm:w-32 h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-500" style="width: 10%"></div>
+            </div>
+            <span id="hud-xp-text" class="text-xs font-semibold text-amber-300">0 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Progress Pill -->
+      <div class="hidden md:flex items-center gap-2 bg-slate-900/90 border border-slate-700/70 px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-300">
+        <span>🗺️ Wilayah Takluk:</span>
+        <span id="hud-progress-count" class="text-emerald-400 font-bold">0 / 5</span>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="openGrimoire()" class="rpg-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold border border-indigo-400/40 shadow-md">
+          <span>📖</span>
+          <span>Buku Rumus</span>
+        </button>
+        <button onclick="openObjectivesModal()" class="rpg-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-semibold border border-slate-700" title="Tujuan Pembelajaran">
+          <span>📜</span>
+          <span class="hidden sm:inline">Misi</span>
+        </button>
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="rpg-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm" title="Suara Efek">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="relative z-10 flex-1 flex flex-col max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== SCREEN 1: START & CHARACTER SELECTION ==================== -->
+    <section id="screen-start" class="flex-1 flex flex-col justify-center items-center py-4">
+      <div class="rpg-panel rounded-3xl p-6 sm:p-10 max-w-4xl w-full border-amber-500/30">
+        <!-- Title Header -->
+        <div class="text-center mb-8">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold tracking-wider uppercase mb-3">
+            <span>✨ Matematika Kelas 11 SMA • Petualangan RPG</span>
+          </div>
+          <h1 class="font-fantasy text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 drop-shadow">
+            Ekspedisi Negeri Fungsi
+          </h1>
+          <p class="font-fantasy text-base sm:text-xl text-cyan-300 mt-1 tracking-wide">
+            Penjaga Menara Aljabar
+          </p>
+          <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto mt-3 leading-relaxed">
+            Kegelapan ketidakpastian menyelimuti Kerajaan Kalkulus! Jelajahi 5 wilayah suci, kuasai sihir <strong>Definisi &amp; Operasi Aljabar Fungsi</strong>, dan segel kembali Menara Energi.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Left: Learning Objectives Scroll -->
+          <div class="lg:col-span-6 bg-slate-900/80 border border-amber-500/25 rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-800">
+                <span class="text-2xl">📜</span>
+                <h2 class="font-fantasy text-lg font-bold text-amber-300">Gulungan Tujuan Pembelajaran</h2>
+              </div>
+              <ul class="space-y-3 text-sm text-slate-200">
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</span>
+                  <span><strong>Konsep &amp; Definisi Fungsi:</strong> Membedakan relasi yang merupakan fungsi serta mengidentifikasi <em>domain</em>, <em>kodomain</em>, dan <em>range</em>.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</span>
+                  <span><strong>Operasi Aljabar Fungsi:</strong> Menentukan hasil penjumlahan <code class="text-amber-300">(f+g)(x)</code>, pengurangan <code class="text-amber-300">(f-g)(x)</code>, perkalian <code class="text-amber-300">(f·g)(x)</code>, dan pembagian <code class="text-amber-300">(f/g)(x)</code>.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</span>
+                  <span><strong>Penjaga Syarat Domain:</strong> Menentukan daerah asal baru hasil operasi fungsi, khususnya syarat penyebut <code class="text-rose-300">g(x) ≠ 0</code>.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 flex items-center justify-between">
+              <span>⏱️ Estimasi Misi: 15–20 Menit</span>
+              <span>🏆 Hadiah: Sertifikat Master Fungsi</span>
+            </div>
+          </div>
+
+          <!-- Right: Hero Customization -->
+          <div class="lg:col-span-6 bg-slate-900/80 border border-indigo-500/25 rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <h2 class="font-fantasy text-lg font-bold text-cyan-300 mb-3 pb-2 border-b border-slate-800">
+                🛡️ Pilih Karakter Petualang
+              </h2>
+
+              <!-- Name Input -->
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nama Petualang / Siswa:</label>
+              <input id="input-player-name" type="text" maxlength="24" placeholder="Masukkan namamu (misal: Arya)"
+                class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-white text-sm mb-4" />
+
+              <!-- Class Selection Cards -->
+              <label class="block text-xs font-semibold text-slate-300 mb-2">Pilih Kelas Karakter:</label>
+              <div class="grid grid-cols-2 gap-3 mb-4">
+                <button type="button" id="class-knight" onclick="selectHeroClass('knight')"
+                  class="rpg-btn text-left p-3.5 rounded-xl border-2 border-amber-400 bg-amber-500/15 transition-all">
+                  <div class="text-2xl mb-1">⚔️</div>
+                  <div class="font-bold text-sm text-amber-300">Ksatria Aljabar</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">Tangguh dalam menyederhanakan persamaan rumit.</div>
+                </button>
+                <button type="button" id="class-mage" onclick="selectHeroClass('mage')"
+                  class="rpg-btn text-left p-3.5 rounded-xl border-2 border-slate-700 bg-slate-950/60 hover:border-cyan-400/50 transition-all">
+                  <div class="text-2xl mb-1">🧙‍♂️</div>
+                  <div class="font-bold text-sm text-cyan-300">Penyihir Domain</div>
+                  <div class="text-[11px] text-slate-300 mt-0.5">Peka terhadap batas syarat &amp; himpunan bilangan.</div>
+                </button>
+              </div>
+            </div>
+
+            <button onclick="startAdventure()"
+              class="rpg-btn glow-gold w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-base shadow-xl flex items-center justify-center gap-2">
+              <span>🚀 Mulai Ekspedisi Sekarang</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: INTERACTIVE WORLD MAP ==================== -->
+    <section id="screen-map" class="hidden flex-1 flex flex-col gap-4">
+      <!-- Map Header Banner -->
+      <div class="rpg-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-amber-300 flex items-center gap-2">
+            <span>🗺️ Peta Dunia Negeri Fungsi</span>
+          </h2>
+          <p id="map-guide-text" class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Klik pada <strong>Pos Wilayah</strong> yang menyala untuk memulai petualangan dan mempelajari kekuatannya!
+          </p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <button id="btn-open-reflection" onclick="openReflectionScreen()" class="hidden rpg-btn px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs sm:text-sm font-bold shadow-lg">
+            🎓 Altar Refleksi &amp; Sertifikat
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Map + Stage Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+        <!-- Interactive 2D RPG Map Canvas -->
+        <div class="lg:col-span-7 rpg-panel rounded-2xl overflow-hidden relative min-h-[340px] sm:min-h-[430px] border-indigo-500/30">
+          <canvas id="world-map-canvas"></canvas>
+          <div class="absolute bottom-3 left-3 right-3 bg-slate-950/80 backdrop-blur-sm border border-slate-800 px-3 py-2 rounded-xl flex items-center justify-between text-xs text-slate-300">
+            <span>💡 Tip: Klik titik pos di peta atau pilih kartu pos di samping</span>
+            <span class="text-amber-300 font-semibold" id="map-status-pill">Pos 1 Terbuka</span>
+          </div>
+        </div>
+
+        <!-- Stage List Panel -->
+        <div class="lg:col-span-5 flex flex-col gap-2.5 justify-between">
+          <div id="stage-cards-container" class="space-y-2.5">
+            <!-- Dynamically populated stage cards -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: STAGE EXPLORATION (POS 1 - POS 4) ==================== -->
+    <section id="screen-stage" class="hidden flex-1 flex flex-col gap-4">
+      <!-- Top Navigation Breadcrumb -->
+      <div class="flex items-center justify-between">
+        <button onclick="returnToMap()" class="rpg-btn flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700">
+          <span>⬅️ Kembali ke Peta Dunia</span>
+        </button>
+        <div id="stage-step-indicator" class="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+          Langkah 1 dari 3
+        </div>
+      </div>
+
+      <!-- Stage Content Container -->
+      <div id="stage-content-box" class="rpg-panel rounded-3xl p-5 sm:p-8 flex-1 flex flex-col justify-between">
+        <!-- Dynamically injected stage lesson, visual simulator, example, and mini-quest -->
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 4: BOSS BATTLE QUIZ (POS 5) ==================== -->
+    <section id="screen-boss" class="hidden flex-1 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <button onclick="returnToMap()" class="rpg-btn flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700">
+          <span>🏃 Mundur ke Peta</span>
+        </button>
+        <div class="flex items-center gap-3">
+          <span id="boss-combo-badge" class="hidden px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+            🔥 Combo x2!
+          </span>
+          <span id="boss-question-counter" class="text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">
+            Gelombang 1 / 6
+          </span>
+        </div>
+      </div>
+
+      <!-- Battle Arena Panel -->
+      <div id="boss-arena" class="rpg-panel rounded-3xl p-5 sm:p-7 border-rose-500/30 flex-1 flex flex-col justify-between">
+        <!-- Top Health Bars (Hero vs Boss) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-slate-800">
+          <!-- Hero HP -->
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-emerald-500/30">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span id="battle-hero-icon" class="text-xl">⚔️</span>
+                <span id="battle-hero-name" class="font-bold text-sm text-emerald-300">Petualang</span>
+              </div>
+              <span id="battle-hero-hp-text" class="text-xs font-extrabold text-emerald-400">100 / 100 HP</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="battle-hero-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-500" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Boss HP -->
+          <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-rose-500/30">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xl animate-float">🐉</span>
+                <span class="font-bold text-sm text-rose-300">Golem Penjaga Menara</span>
+              </div>
+              <span id="battle-boss-hp-text" class="text-xs font-extrabold text-rose-400">600 / 600 HP</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="battle-boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-orange-500 transition-all duration-500" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question & Options Area -->
+        <div id="boss-question-area" class="my-4 flex-1 flex flex-col justify-center">
+          <!-- Injected by JS -->
+        </div>
+
+        <!-- Explanation & Next Action Area -->
+        <div id="boss-feedback-area" class="hidden mt-2">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 5: REFLECTION & CERTIFICATE ==================== -->
+    <section id="screen-reflection" class="hidden flex-1 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <button onclick="returnToMap()" class="rpg-btn flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700">
+          <span>⬅️ Kembali ke Peta Dunia</span>
+        </button>
+        <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          🎓 Pos Akhir: Altar Kebijaksanaan
+        </span>
+      </div>
+
+      <div id="reflection-container" class="rpg-panel rounded-3xl p-6 sm:p-8 border-amber-400/30">
+        <!-- Step A: Reflection Form -->
+        <div id="reflection-form-view">
+          <div class="text-center max-w-2xl mx-auto mb-6">
+            <div class="text-4xl mb-2">🔮</div>
+            <h2 class="font-fantasy text-2xl sm:text-3xl font-bold text-amber-300">Jurnal Refleksi Petualang Kelas 11</h2>
+            <p class="text-slate-300 text-sm mt-1">
+              Sebelum menerima <strong>Sertifikat Penjaga Menara Aljabar</strong>, tuliskan refleksi singkat atas perjalanan belajarmu hari ini!
+            </p>
+          </div>
+
+          <div class="space-y-4 max-w-3xl mx-auto">
+            <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
+              <label class="block text-sm font-bold text-cyan-300 mb-1.5">
+                1. Pemahaman Konsep: Mengapa pada pembagian fungsi (f/g)(x) kita wajib memeriksa syarat penyebut g(x) ≠ 0 sebelum menyederhanakan bentuk aljabarnya?
+              </label>
+              <textarea id="ref-q1" rows="2" placeholder="Tuliskan pemahamanmu di sini..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm text-white"></textarea>
+            </div>
+
+            <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
+              <label class="block text-sm font-bold text-amber-300 mb-1.5">
+                2. Evaluasi Tantangan: Operasi fungsi mana (penjumlahan, pengurangan, perkalian, atau pembagian) yang paling membutuhkan ketelitian ekstra bagimu? Mengapa?
+              </label>
+              <textarea id="ref-q2" rows="2" placeholder="Contoh: Pengurangan fungsi karena harus mengalikan tanda minus ke semua suku..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white"></textarea>
+            </div>
+
+            <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
+              <label class="block text-sm font-bold text-emerald-300 mb-1.5">
+                3. Koneksi Dunia Nyata: Berikan satu contoh penerapan operasi fungsi dalam kehidupan sehari-hari (misal: keuntungan = pendapatan - biaya produksi)!
+              </label>
+              <textarea id="ref-q3" rows="2" placeholder="Tuliskan contoh penerapanmu..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white"></textarea>
+            </div>
+
+            <div id="reflection-error" class="hidden text-center text-rose-400 text-xs font-semibold">
+              ⚠️ Mohon isi ketiga pertanyaan refleksi di atas agar gulungan sertifikat dapat dibuka.
+            </div>
+
+            <div class="pt-2 flex justify-center">
+              <button onclick="submitReflection()" class="rpg-btn glow-gold px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl">
+                ✨ Segel Refleksi &amp; Terbitkan Sertifikat
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step B: Final Certificate View -->
+        <div id="certificate-view" class="hidden">
+          <div id="certificate-card" class="max-w-3xl mx-auto bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border-4 border-double border-amber-400/80 rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden shadow-2xl">
+            <div class="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase mb-2">
+              Kerajaan Matematika • Kelas 11 SMA
+            </div>
+            <h2 class="font-fantasy text-2xl sm:text-4xl font-extrabold text-white mb-1">
+              Sertifikat Kelulusan Ekspedisi
+            </h2>
+            <p class="text-cyan-300 text-xs sm:text-sm mb-6">Diberikan dengan bangga kepada sang petualang sejati:</p>
+
+            <div class="inline-block px-8 py-3 rounded-2xl bg-amber-500/10 border border-amber-400/40 mb-4">
+              <div id="cert-player-name" class="font-fantasy text-2xl sm:text-3xl font-bold text-amber-300">Nama Petualang</div>
+              <div id="cert-player-class" class="text-xs font-semibold text-slate-300 mt-0.5">Ksatria Aljabar</div>
+            </div>
+
+            <p class="text-slate-200 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed mb-6">
+              Telah berhasil menaklukkan seluruh wilayah <strong>Negeri Fungsi</strong>, menguasai konsep definisi fungsi, operasi penjumlahan, pengurangan, perkalian, pembagian fungsi, serta penentuan daerah asal (domain).
+            </p>
+
+            <!-- Stats Summary -->
+            <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-6">
+              <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Total XP</div>
+                <div id="cert-xp" class="text-lg font-extrabold text-amber-400">0 XP</div>
+              </div>
+              <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Skor Boss</div>
+                <div id="cert-boss-score" class="text-lg font-extrabold text-emerald-400">100%</div>
+              </div>
+              <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Predikat</div>
+                <div id="cert-rank" class="text-sm sm:text-base font-extrabold text-cyan-300">Grand Master</div>
+              </div>
+            </div>
+
+            <!-- Reflection Summary Box -->
+            <div class="text-left bg-slate-950/75 border border-slate-800 rounded-2xl p-4 mb-6 text-xs space-y-2">
+              <div class="font-bold text-amber-300 uppercase tracking-wider">Catatan Jurnal Refleksi:</div>
+              <p class="text-slate-300"><strong class="text-cyan-300">Syarat Domain:</strong> <span id="cert-ref1"></span></p>
+              <p class="text-slate-300"><strong class="text-amber-300">Fokus Ketelitian:</strong> <span id="cert-ref2"></span></p>
+              <p class="text-slate-300"><strong class="text-emerald-300">Aplikasi Nyata:</strong> <span id="cert-ref3"></span></p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button onclick="copyCertificateSummary()" class="rpg-btn px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold">
+                📋 Salin Ringkasan Laporan
+              </button>
+              <button onclick="resetFullGame()" class="rpg-btn px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700">
+                🔄 Main Ulang Petualangan
+              </button>
+            </div>
+            <div id="copy-toast" class="hidden mt-3 text-xs text-emerald-400 font-semibold">
+              ✅ Ringkasan kelulusan dan refleksi berhasil disalin ke clipboard!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: GRIMOIRE (BUKU RUMUS) ==================== -->
+  <div id="modal-grimoire" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="rpg-panel rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col border-indigo-400/40 overflow-hidden">
+      <div class="p-4 sm:p-5 bg-indigo-950/60 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📖</span>
+          <div>
+            <h3 class="font-fantasy text-lg sm:text-xl font-bold text-amber-300">Grimoire: Buku Saku Rumus Fungsi</h3>
+            <p class="text-xs text-slate-300">Panduan cepat definisi dan operasi aljabar fungsi Kelas 11</p>
+          </div>
+        </div>
+        <button onclick="closeGrimoire()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-white font-bold flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-5 text-sm">
+        <!-- Concept Box -->
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-cyan-500/25">
+          <h4 class="font-bold text-cyan-300 mb-1.5">1. Definisi Fungsi (Pemetaan)</h4>
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            Fungsi <code class="text-amber-300">f : A → B</code> adalah relasi khusus yang memasangkan <strong>setiap</strong> anggota daerah asal (<strong>Domain</strong>, A) dengan <strong>tepat satu</strong> anggota daerah kawan (<strong>Kodomain</strong>, B). Anggota domain tidak boleh kosong dan tidak boleh bercabang.
+          </p>
+        </div>
+
+        <!-- Operations Table -->
+        <div class="bg-slate-900/90 p-4 rounded-2xl border border-amber-500/25">
+          <h4 class="font-bold text-amber-300 mb-2">2. Tabel Operasi Aljabar Fungsi &amp; Domain</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-700 text-slate-300">
+                  <th class="py-2 pr-3">Operasi</th>
+                  <th class="py-2 px-3">Rumus Fungsi</th>
+                  <th class="py-2 pl-3">Daerah Asal (Domain)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200">
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold text-emerald-300">Penjumlahan</td>
+                  <td class="py-2.5 px-3 font-mono">(f + g)(x) = f(x) + g(x)</td>
+                  <td class="py-2.5 pl-3">D<sub>f+g</sub> = D<sub>f</sub> ∩ D<sub>g</sub></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold text-sky-300">Pengurangan</td>
+                  <td class="py-2.5 px-3 font-mono">(f - g)(x) = f(x) - g(x)</td>
+                  <td class="py-2.5 pl-3">D<sub>f-g</sub> = D<sub>f</sub> ∩ D<sub>g</sub></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold text-purple-300">Perkalian</td>
+                  <td class="py-2.5 px-3 font-mono">(f · g)(x) = f(x) · g(x)</td>
+                  <td class="py-2.5 pl-3">D<sub>f·g</sub> = D<sub>f</sub> ∩ D<sub>g</sub></td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-3 font-semibold text-rose-300">Pembagian</td>
+                  <td class="py-2.5 px-3 font-mono">(f / g)(x) = f(x) / g(x)</td>
+                  <td class="py-2.5 pl-3">D<sub>f/g</sub> = (D<sub>f</sub> ∩ D<sub>g</sub>) dengan <strong>g(x) ≠ 0</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Golden Tips -->
+        <div class="bg-rose-950/30 p-4 rounded-2xl border border-rose-500/30 text-xs sm:text-sm">
+          <div class="font-bold text-rose-300 mb-1">⚠️ Mantra Penjaga Menara (Anti-Jebakan):</div>
+          <ul class="list-disc list-inside text-slate-300 space-y-1">
+            <li>Pada <strong>pengurangan</strong> <code class="text-amber-200">(f - g)(x)</code>, selalu gunakan tanda kurung untuk <code class="text-amber-200">g(x)</code> agar tanda negatif terdistribusi ke seluruh suku!</li>
+            <li>Pada <strong>pembagian</strong> <code class="text-amber-200">(f / g)(x)</code>, cari pembuat nol penyebut <code class="text-amber-200">g(x) = 0</code> <strong>sebelum</strong> menyederhanakan pembilang dan penyebut.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LEARNING OBJECTIVES ==================== -->
+  <div id="modal-objectives" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="rpg-panel rounded-3xl max-w-lg w-full p-6 border-amber-400/40">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-fantasy text-xl font-bold text-amber-300">📜 Gulungan Misi Pembelajaran</h3>
+        <button onclick="closeObjectivesModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold">✕</button>
+      </div>
+      <ul class="space-y-3 text-sm text-slate-200 mb-5">
+        <li class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          ✅ <strong>Misi 1:</strong> Memahami definisi fungsi, domain, kodomain, dan range.
+        </li>
+        <li class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          ✅ <strong>Misi 2:</strong> Menghitung hasil operasi penjumlahan, pengurangan, perkalian, dan pembagian dua fungsi.
+        </li>
+        <li class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+          ✅ <strong>Misi 3:</strong> Menentukan syarat daerah asal (domain) dari fungsi hasil operasi aljabar.
+        </li>
+      </ul>
+      <button onclick="closeObjectivesModal()" class="rpg-btn w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">
+        Siap Melanjutkan Petualangan!
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT GAME ENGINE ==================== -->
+  <script>
+    // ==================== 1. AUDIO SYNTHESIZER (WEB AUDIO API) ====================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'success') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'error') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'victory') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+            g.gain.setValueAtTime(0.12, now + idx * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+            o.start(now + idx * 0.12);
+            o.stop(now + idx * 0.12 + 0.35);
+          });
+        }
+      } catch (e) {
+        // Ignore audio errors on restricted environments
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playTone('click');
+    }
+
+    // ==================== 2. GAME STATE & CURRICULUM DATA ====================
+    const gameState = {
+      playerName: 'Petualang',
+      heroClass: 'knight', // 'knight' or 'mage'
+      xp: 0,
+      completedStages: [], // array of stage ids: 1, 2, 3, 4, 5
+      currentStageId: null,
+      currentStageStep: 0,
+      bossScore: 0,
+      reflectionData: null
+    };
+
+    const STAGES = [
+      {
+        id: 1,
+        title: 'Pos 1: Gerbang Definisi Fungsi',
+        shortTitle: 'Gerbang Definisi',
+        icon: '⛩️',
+        color: '#38bdf8',
+        xPct: 0.18,
+        yPct: 0.74,
+        xpReward: 100,
+        subtitle: 'Memahami aturan mesin pemetaan Domain, Kodomain, dan Range.',
+        steps: [
+          {
+            type: 'concept',
+            badge: 'Gulungan Konsep 1/3',
+            title: 'Apa Itu Fungsi dalam Dunia Matematika?',
+            html: `
+              <div class="space-y-4">
+                <p class="text-slate-200 leading-relaxed">
+                  Bayangkan sebuah <strong>Mesin Alkimia</strong> bernama <code class="text-amber-300 font-bold">f</code>. Setiap kali kamu memasukkan bahan baku <code class="text-cyan-300 font-bold">x</code> dari himpunan <strong>Domain (Daerah Asal)</strong>, mesin itu wajib mengeluarkan <strong>tepat satu</strong> hasil produk <code class="text-emerald-300 font-bold">f(x)</code> di himpunan <strong>Kodomain (Daerah Kawan)</strong>.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30">
+                    <div class="font-bold text-emerald-300 mb-1">✅ Syarat Sah Fungsi:</div>
+                    <ul class="text-xs sm:text-sm text-slate-300 space-y-1">
+                      <li>• <strong>Semua</strong> anggota domain punya pasangan (tidak boleh jomblo).</li>
+                      <li>• Setiap anggota domain hanya punya <strong>satu</strong> pasangan (tidak boleh bercabang).</li>
+                    </ul>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-amber-950/30 border border-amber-500/30">
+                    <div class="font-bold text-amber-300 mb-1">💡 Boleh Kembar di Output!</div>
+                    <p class="text-xs sm:text-sm text-slate-300">
+                      Dua input berbeda (misal <code class="text-cyan-300">x = 2</code> dan <code class="text-cyan-300">x = -2</code>) boleh menghasilkan output yang sama (<code class="text-emerald-300">f(x) = 4</code>). Himpunan semua output yang terpilih disebut <strong>Range (Daerah Hasil)</strong>.
+                    </p>
+                  </div>
+                </div>
+                <!-- Interactive Function Machine Widget -->
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-indigo-500/30">
+                  <div class="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-2">⚙️ Uji Coba Mesin Fungsi: f(x) = 2x + 3</div>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-xs text-slate-300">Pilih Input Domain (x):</span>
+                    <button onclick="testMachine(1)" class="rpg-btn px-3 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-500/40 border border-cyan-400/40 text-cyan-200 text-xs font-bold">x = 1</button>
+                    <button onclick="testMachine(4)" class="rpg-btn px-3 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-500/40 border border-cyan-400/40 text-cyan-200 text-xs font-bold">x = 4</button>
+                    <button onclick="testMachine(-2)" class="rpg-btn px-3 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-500/40 border border-cyan-400/40 text-cyan-200 text-xs font-bold">x = -2</button>
+                    <div id="machine-output-box" class="ml-auto px-4 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-bold text-amber-300">
+                      Output Range: f(1) = 2(1) + 3 = 5
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'example',
+            badge: 'Contoh Kasus 2/3',
+            title: 'Membedakan Relasi vs Fungsi',
+            html: `
+              <div class="space-y-4">
+                <p class="text-sm text-slate-300">Perhatikan tiga himpunan pasangan berurutan dari Domain <code class="text-cyan-300">A = {1, 2, 3}</code> berikut:</p>
+                <div class="space-y-2.5 text-xs sm:text-sm">
+                  <div class="p-3.5 rounded-xl bg-slate-900 border border-rose-500/30">
+                    <div class="font-bold text-rose-300">Relasi R₁ = {(1, a), (1, b), (2, c), (3, d)} → ❌ BUKAN FUNGSI</div>
+                    <p class="text-slate-300 mt-1">Alasan: Angka <code class="text-amber-300">1</code> pada domain bercabang (memiliki dua pasangan: a dan b).</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-900 border border-rose-500/30">
+                    <div class="font-bold text-rose-300">Relasi R₂ = {(1, a), (2, b)} → ❌ BUKAN FUNGSI</div>
+                    <p class="text-slate-300 mt-1">Alasan: Anggota domain <code class="text-amber-300">3</code> tidak memiliki pasangan.</p>
+                  </div>
+                  <div class="p-3.5 rounded-xl bg-slate-900 border border-emerald-500/30">
+                    <div class="font-bold text-emerald-300">Relasi R₃ = {(1, b), (2, b), (3, c)} → ✅ FUNGSI</div>
+                    <p class="text-slate-300 mt-1">Alasan: Setiap anggota domain {1, 2, 3} punya tepat satu pasangan. Range-nya adalah <code class="text-emerald-300">{b, c}</code>.</p>
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'challenge',
+            badge: 'Ujian Gerbang 3/3',
+            title: 'Tantangan Penjaga Gerbang Pertama',
+            question: 'Diketahui himpunan A = {2, 4, 6}. Manakah himpunan pasangan berurutan dari A ke B yang merupakan sebuah FUNGSI?',
+            options: [
+              '{(2, 5), (4, 7), (4, 9), (6, 11)}',
+              '{(2, 10), (4, 10), (6, 10)}',
+              '{(2, 3), (6, 8)}',
+              '{(2, 1), (2, 2), (2, 3)}'
+            ],
+            correctIndex: 1,
+            explanation: 'Tepat sekali! Pada {(2, 10), (4, 10), (6, 10)}, semua anggota domain {2, 4, 6} memiliki tepat satu pasangan. Output yang sama (10) diperbolehkan dalam fungsi.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Pos 2: Lembah Penjumlahan & Pengurangan',
+        shortTitle: 'Lembah + dan -',
+        icon: '💎',
+        color: '#10b981',
+        xPct: 0.36,
+        yPct: 0.34,
+        xpReward: 120,
+        subtitle: 'Menggabungkan dan menyelisihkan dua gelombang energi fungsi.',
+        steps: [
+          {
+            type: 'concept',
+            badge: 'Gulungan Konsep 1/3',
+            title: 'Operasi Penjumlahan & Pengurangan Fungsi',
+            html: `
+              <div class="space-y-4">
+                <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+                  Jika diketahui dua fungsi <code class="text-cyan-300 font-bold">f(x)</code> dan <code class="text-amber-300 font-bold">g(x)</code>, kita dapat menjumlahkan atau mengurangkannya dengan cara mengelompokkan <strong>suku-suku yang sejenis</strong> (pangkat variabel x yang sama).
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30">
+                    <div class="font-bold text-emerald-300 text-base mb-1">➕ Penjumlahan Fungsi</div>
+                    <div class="font-mono text-sm bg-slate-950/80 px-3 py-2 rounded-lg text-white mb-2">(f + g)(x) = f(x) + g(x)</div>
+                    <div class="text-xs text-slate-300">Domain: <code class="text-emerald-300">D<sub>f+g</sub> = D<sub>f</sub> ∩ D<sub>g</sub></code></div>
+                  </div>
+                  <div class="p-4 rounded-2xl bg-sky-950/40 border border-sky-500/30">
+                    <div class="font-bold text-sky-300 text-base mb-1">➖ Pengurangan Fungsi</div>
+                    <div class="font-mono text-sm bg-slate-950/80 px-3 py-2 rounded-lg text-white mb-2">(f - g)(x) = f(x) - g(x)</div>
+                    <div class="text-xs text-slate-300">Domain: <code class="text-sky-300">D<sub>f-g</sub> = D<sub>f</sub> ∩ D<sub>g</sub></code></div>
+                  </div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs sm:text-sm text-amber-200">
+                  <strong>⚠️ Waspada Tanda Kurung!</strong> Saat menghitung <code class="font-mono">(f - g)(x)</code>, tanda minus di depan <code class="font-mono">g(x)</code> mengubah tanda positif/negatif <strong>semua suku</strong> di dalam <code class="font-mono">g(x)</code>.
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'example',
+            badge: 'Contoh Kasus 2/3',
+            title: 'Menggabungkan Kristal f(x) dan g(x)',
+            html: `
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 font-semibold text-cyan-300">
+                  Diketahui: f(x) = 3x² + 5x - 2 &nbsp;&nbsp;dan&nbsp;&nbsp; g(x) = x² - 2x + 6
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-emerald-500/30 space-y-1.5">
+                  <div class="font-bold text-emerald-300">1. Menentukan (f + g)(x):</div>
+                  <p class="font-mono text-slate-200">(f + g)(x) = (3x² + 5x - 2) + (x² - 2x + 6)</p>
+                  <p class="font-mono text-slate-200">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= (3x² + x²) + (5x - 2x) + (-2 + 6)</p>
+                  <p class="font-mono text-emerald-300 font-bold">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 4x² + 3x + 4</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-sky-500/30 space-y-1.5">
+                  <div class="font-bold text-sky-300">2. Menentukan (f - g)(x):</div>
+                  <p class="font-mono text-slate-200">(f - g)(x) = (3x² + 5x - 2) - (x² - 2x + 6)</p>
+                  <p class="font-mono text-amber-200">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 3x² + 5x - 2 - x² + 2x - 6  <span class="text-xs text-slate-400">(perhatikan perubahan tanda!)</span></p>
+                  <p class="font-mono text-sky-300 font-bold">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 2x² + 7x - 8</p>
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'challenge',
+            badge: 'Ujian Lembah 3/3',
+            title: 'Tantangan Penjaga Kristal',
+            question: 'Diketahui f(x) = 5x - 3 dan g(x) = 2x - 9. Tentukan hasil dari (f - g)(x)!',
+            options: [
+              '3x - 12',
+              '3x + 6',
+              '7x - 12',
+              '3x - 6'
+            ],
+            correctIndex: 1,
+            explanation: 'Hebat! (f - g)(x) = (5x - 3) - (2x - 9) = 5x - 3 - 2x + 9 = 3x + 6. Ingat: -(-9) menjadi +9!'
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Pos 3: Hutan Perkalian Fungsi',
+        shortTitle: 'Hutan Perkalian',
+        icon: '🌲',
+        color: '#a855f7',
+        xPct: 0.56,
+        yPct: 0.68,
+        xpReward: 130,
+        subtitle: 'Melipatgandakan kekuatan aljabar dengan sifat distributif.',
+        steps: [
+          {
+            type: 'concept',
+            badge: 'Gulungan Konsep 1/3',
+            title: 'Perkalian Dua Fungsi (f · g)(x)',
+            html: `
+              <div class="space-y-4">
+                <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+                  Operasi perkalian fungsi ditulis sebagai <code class="text-purple-300 font-bold">(f · g)(x) = f(x) · g(x)</code>. Untuk menyelesaikannya, gunakan <strong>sifat distributif</strong> (perkalian pelangi) dengan mengalikan setiap suku pada <code class="text-cyan-300">f(x)</code> terhadap setiap suku pada <code class="text-amber-300">g(x)</code>.
+                </p>
+                <div class="p-4 rounded-2xl bg-purple-950/40 border border-purple-500/30">
+                  <div class="font-bold text-purple-300 mb-2">✨ Pola Perkalian Binomial:</div>
+                  <div class="font-mono text-xs sm:text-sm bg-slate-950 p-3 rounded-xl text-slate-200">
+                    (ax + b)(cx + d) = acx² + adx + bcx + bd
+                  </div>
+                  <div class="text-xs text-slate-300 mt-2">
+                    Jangan lupa aturan pangkat: <code class="text-amber-300">x · x = x²</code> dan <code class="text-amber-300">x² · x = x³</code>.
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'example',
+            badge: 'Contoh Kasus 2/3',
+            title: 'Melipatgandakan Energi Reaktor',
+            html: `
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 font-semibold text-purple-300">
+                  Diketahui: f(x) = 2x - 3 &nbsp;&nbsp;dan&nbsp;&nbsp; g(x) = x + 5
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-purple-500/30 space-y-2">
+                  <div class="font-bold text-purple-300">Langkah Penyelesaian (f · g)(x):</div>
+                  <p class="font-mono text-slate-200">(f · g)(x) = (2x - 3)(x + 5)</p>
+                  <p class="font-mono text-slate-200">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 2x(x) + 2x(5) - 3(x) - 3(5)</p>
+                  <p class="font-mono text-slate-200">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 2x² + 10x - 3x - 15</p>
+                  <p class="font-mono text-purple-300 font-bold">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 2x² + 7x - 15</p>
+                  <div class="pt-2 border-t border-slate-800 text-slate-300">
+                    Jika ditanya nilai <code class="text-amber-300">(f · g)(2)</code>, bisa langsung substitusi: <code class="text-emerald-300">f(2) · g(2) = (4 - 3)(2 + 5) = 1 · 7 = 7</code>.
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'challenge',
+            badge: 'Ujian Hutan 3/3',
+            title: 'Tantangan Roh Hutan Aljabar',
+            question: 'Diketahui f(x) = x - 4 dan g(x) = 3x + 2. Tentukan rumus fungsi (f · g)(x)!',
+            options: [
+              '3x² - 10x - 8',
+              '3x² + 10x - 8',
+              '3x² - 14x - 8',
+              '3x² - 10x + 8'
+            ],
+            correctIndex: 0,
+            explanation: 'Sempurna! (x - 4)(3x + 2) = 3x² + 2x - 12x - 8 = 3x² - 10x - 8.'
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: 'Pos 4: Menara Pembagian & Penjaga Domain',
+        shortTitle: 'Menara Pembagian',
+        icon: '🗼',
+        color: '#f43f5e',
+        xPct: 0.72,
+        yPct: 0.30,
+        xpReward: 150,
+        subtitle: 'Rahasia paling krusial: menjaga penyebut agar tidak bernilai nol!',
+        steps: [
+          {
+            type: 'concept',
+            badge: 'Gulungan Konsep 1/3',
+            title: 'Pembagian Fungsi & Syarat Mutlak Penyebut',
+            html: `
+              <div class="space-y-4">
+                <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+                  Operasi pembagian fungsi didefinisikan sebagai:
+                </p>
+                <div class="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div class="text-base sm:text-lg font-bold text-white">
+                    <span class="math-frac text-rose-300"><span>f</span><span>g</span></span>(x) =
+                    <span class="math-frac text-amber-300"><span>f(x)</span><span>g(x)</span></span>
+                  </div>
+                  <div class="bg-slate-950 px-4 py-2.5 rounded-xl border border-rose-500/40 text-xs sm:text-sm">
+                    <span class="text-rose-400 font-extrabold">SYARAT WAJIB:</span> <code class="text-white font-bold">g(x) ≠ 0</code>
+                  </div>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Dalam matematika, pembagian dengan bilangan nol tidak terdefinisi. Oleh karena itu, <strong>daerah asal (domain)</strong> dari fungsi hasil pembagian harus membuang semua nilai <code class="text-amber-300">x</code> yang membuat <code class="text-rose-300">g(x) = 0</code>.
+                </p>
+              </div>
+            `
+          },
+          {
+            type: 'example',
+            badge: 'Contoh Kasus 2/3',
+            title: 'Jebakan Penyederhanaan Aljabar!',
+            html: `
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 font-semibold text-amber-300">
+                  Diketahui: f(x) = x² - 16 &nbsp;&nbsp;dan&nbsp;&nbsp; g(x) = x - 4
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-rose-500/30 space-y-2">
+                  <div class="font-bold text-rose-300">1. Cek Syarat Penyebut TERLEBIH DAHULU:</div>
+                  <p class="text-slate-200">Penyebutnya adalah <code class="font-mono text-amber-300">g(x) = x - 4</code>. Agar terdefinisi: <code class="font-mono text-rose-300 font-bold">x - 4 ≠ 0 → x ≠ 4</code>.</p>
+                  <div class="font-bold text-cyan-300 pt-1">2. Sederhanakan Bentuk Aljabarnya:</div>
+                  <div class="text-slate-200">
+                    <span class="math-frac"><span>f</span><span>g</span></span>(x) =
+                    <span class="math-frac"><span>x² - 16</span><span>x - 4</span></span> =
+                    <span class="math-frac"><span>(x - 4)(x + 4)</span><span>x - 4</span></span> = <strong class="text-emerald-300">x + 4</strong>
+                  </div>
+                  <p class="text-amber-200 text-xs pt-1">
+                    <strong>Kesimpulan Lengkap:</strong> (f/g)(x) = x + 4, dengan domain <code class="font-mono">D<sub>f/g</sub> = {x | x ≠ 4, x ∈ R}</code>.
+                  </p>
+                </div>
+              </div>
+            `
+          },
+          {
+            type: 'challenge',
+            badge: 'Ujian Menara 3/3',
+            title: 'Tantangan Penjaga Gerbang Domain',
+            question: 'Diketahui f(x) = 3x + 1 dan g(x) = 2x - 10. Apa syarat daerah asal (domain) agar fungsi (f / g)(x) terdefinisi?',
+            options: [
+              'x ≠ -1/3, x ∈ R',
+              'x ≠ 10, x ∈ R',
+              'x ≠ 5, x ∈ R',
+              'Semua bilangan real tanpa syarat'
+            ],
+            correctIndex: 2,
+            explanation: 'Brilian! Penyebut g(x) = 2x - 10 tidak boleh sama dengan nol: 2x - 10 ≠ 0 → 2x ≠ 10 → x ≠ 5.'
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: 'Pos 5: Benteng Boss Akhir — Menara Aljabar',
+        shortTitle: 'Benteng Boss Akhir',
+        icon: '🏰',
+        color: '#fbbf24',
+        xPct: 0.86,
+        yPct: 0.65,
+        xpReward: 300,
+        subtitle: 'Pertarungan epik melawan Golem Penjaga Menara Aljabar!',
+        isBoss: true
+      }
+    ];
+
+    const BOSS_QUESTIONS = [
+      {
+        tag: 'Gelombang 1 • Definisi Fungsi',
+        question: 'Dari diagram pasangan berurutan berikut, manakah yang BUKAN merupakan fungsi?',
+        options: [
+          '{(1, 4), (2, 4), (3, 4)}',
+          '{(1, 2), (2, 3), (3, 4)}',
+          '{(1, 2), (1, 3), (2, 4)}',
+          '{(0, 5), (5, 0), (10, 5)}'
+        ],
+        correctIndex: 2,
+        explanation: 'Pada {(1, 2), (1, 3), (2, 4)}, anggota domain 1 dipasangkan dua kali (ke 2 dan ke 3), sehingga melanggar syarat fungsi.'
+      },
+      {
+        tag: 'Gelombang 2 • Penjumlahan Fungsi',
+        question: 'Diketahui f(x) = 2x² - 3x + 4 dan g(x) = x² + 5x - 7. Nilai dari (f + g)(2) adalah...',
+        options: [
+          '13',
+          '15',
+          '11',
+          '17'
+        ],
+        correctIndex: 0,
+        explanation: 'f(2) = 2(4) - 3(2) + 4 = 8 - 6 + 4 = 6. g(2) = 4 + 10 - 7 = 7. Maka (f + g)(2) = 6 + 7 = 13.'
+      },
+      {
+        tag: 'Gelombang 3 • Pengurangan Fungsi',
+        question: 'Jika f(x) = 7x - 4 dan g(x) = 9x + 6, maka rumus fungsi (f - g)(x) adalah...',
+        options: [
+          '-2x + 2',
+          '-2x - 10',
+          '2x + 10',
+          '16x + 2'
+        ],
+        correctIndex: 1,
+        explanation: '(f - g)(x) = (7x - 4) - (9x + 6) = 7x - 4 - 9x - 6 = -2x - 10. Hati-hati tanda minus pada +6 menjadi -6!'
+      },
+      {
+        tag: 'Gelombang 4 • Perkalian Fungsi',
+        question: 'Diketahui f(x) = 3x - 2 dan g(x) = 2x + 5. Hasil dari (f · g)(x) adalah...',
+        options: [
+          '6x² + 11x - 10',
+          '6x² - 11x - 10',
+          '6x² + 19x - 10',
+          '5x² + 11x - 10'
+        ],
+        correctIndex: 0,
+        explanation: '(3x - 2)(2x + 5) = 6x² + 15x - 4x - 10 = 6x² + 11x - 10.'
+      },
+      {
+        tag: 'Gelombang 5 • Pembagian Fungsi',
+        question: 'Diketahui f(x) = x² - 25 dan g(x) = x + 5. Bentuk sederhana dari (f / g)(x) untuk x ≠ -5 adalah...',
+        options: [
+          'x + 5',
+          'x - 20',
+          'x - 5',
+          'x² - 5'
+        ],
+        correctIndex: 2,
+        explanation: '(x² - 25)/(x + 5) = (x - 5)(x + 5)/(x + 5) = x - 5, dengan syarat penyebut x ≠ -5.'
+      },
+      {
+        tag: 'Gelombang 6 • Serangan Pamungkas Domain',
+        question: 'Diketahui f(x) = x + 2 dan g(x) = x² - 9. Daerah asal (domain) dari fungsi pembagian (f / g)(x) adalah...',
+        options: [
+          '{x | x ≠ 3, x ∈ R}',
+          '{x | x ≠ -2, x ∈ R}',
+          '{x | x ≠ 3 dan x ≠ -3, x ∈ R}',
+          '{x | x ≠ 9, x ∈ R}'
+        ],
+        correctIndex: 2,
+        explanation: 'Penyebut g(x) = x² - 9 tidak boleh nol: x² - 9 ≠ 0 → (x - 3)(x + 3) ≠ 0 → x ≠ 3 dan x ≠ -3.'
+      }
+    ];
+
+    // ==================== 3. AMBIENT STARFIELD BACKGROUND ====================
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let stars = [];
+
+    function resizeBgCanvas() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      stars = Array.from({ length: 75 }, () => ({
+        x: Math.random() * bgCanvas.width,
+        y: Math.random() * bgCanvas.height,
+        r: Math.random() * 1.6 + 0.4,
+        alpha: Math.random() * 0.7 + 0.2,
+        speed: Math.random() * 0.25 + 0.05
+      }));
+    }
+
+    function animateBg() {
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      for (const s of stars) {
+        s.y -= s.speed;
+        if (s.y < 0) s.y = bgCanvas.height;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(186, 230, 253, ${s.alpha})`;
+        bgCtx.fill();
+      }
+      requestAnimationFrame(animateBg);
+    }
+
+    // ==================== 4. CHARACTER & START FLOW ====================
+    function selectHeroClass(cls) {
+      playTone('click');
+      gameState.heroClass = cls;
+      const btnKnight = document.getElementById('class-knight');
+      const btnMage = document.getElementById('class-mage');
+
+      if (cls === 'knight') {
+        btnKnight.className = 'rpg-btn text-left p-3.5 rounded-xl border-2 border-amber-400 bg-amber-500/15 transition-all';
+        btnMage.className = 'rpg-btn text-left p-3.5 rounded-xl border-2 border-slate-700 bg-slate-950/60 hover:border-cyan-400/50 transition-all';
+      } else {
+        btnMage.className = 'rpg-btn text-left p-3.5 rounded-xl border-2 border-cyan-400 bg-cyan-500/15 transition-all';
+        btnKnight.className = 'rpg-btn text-left p-3.5 rounded-xl border-2 border-slate-700 bg-slate-950/60 hover:border-amber-400/50 transition-all';
+      }
+    }
+
+    function startAdventure() {
+      initAudio();
+      playTone('success');
+      const rawName = document.getElementById('input-player-name').value.trim();
+      gameState.playerName = rawName || 'Petualang Aljabar';
+
+      // Update HUD
+      document.getElementById('hud-player-name').textContent = gameState.playerName;
+      if (gameState.heroClass === 'knight') {
+        document.getElementById('hud-avatar').textContent = '⚔️';
+        document.getElementById('hud-class-badge').textContent = 'Ksatria Aljabar';
+      } else {
+        document.getElementById('hud-avatar').textContent = '🧙‍♂️';
+        document.getElementById('hud-class-badge').textContent = 'Penyihir Domain';
+      }
+
+      updateHUD();
+      showScreen('screen-map');
+      document.getElementById('game-hud').classList.remove('hidden');
+      renderWorldMap();
+    }
+
+    function updateHUD() {
+      const maxXp = 800;
+      const pct = Math.min(100, Math.round((gameState.xp / maxXp) * 100));
+      document.getElementById('hud-xp-bar').style.width = `${Math.max(8, pct)}%`;
+      document.getElementById('hud-xp-text').textContent = `${gameState.xp} XP`;
+      document.getElementById('hud-progress-count').textContent = `${gameState.completedStages.length} / 5`;
+
+      if (gameState.completedStages.includes(5)) {
+        document.getElementById('btn-open-reflection').classList.remove('hidden');
+      }
+    }
+
+    function showScreen(screenId) {
+      ['screen-start', 'screen-map', 'screen-stage', 'screen-boss', 'screen-reflection'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 5. WORLD MAP (2D CANVAS + STAGE CARDS) ====================
+    const mapCanvas = document.getElementById('world-map-canvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    let mapAnimFrame = null;
+    let mapTick = 0;
+
+    function isStageUnlocked(stageId) {
+      if (stageId === 1) return true;
+      return gameState.completedStages.includes(stageId - 1);
+    }
+
+    function renderWorldMap() {
+      renderStageCards();
+      resizeMapCanvas();
+      if (!mapAnimFrame) {
+        animateWorldMap();
+      }
+    }
+
+    function resizeMapCanvas() {
+      const parent = mapCanvas.parentElement;
+      if (!parent) return;
+      mapCanvas.width = parent.clientWidth;
+      mapCanvas.height = parent.clientHeight;
+    }
+
+    function animateWorldMap() {
+      mapTick += 0.04;
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+
+      mapCtx.clearRect(0, 0, w, h);
+
+      // Fantasy Map Terrain Background
+      const grad = mapCtx.createRadialGradient(w * 0.5, h * 0.5, 30, w * 0.5, h * 0.5, w * 0.7);
+      grad.addColorStop(0, '#1e293b');
+      grad.addColorStop(0.6, '#0f172a');
+      grad.addColorStop(1, '#090d16');
+      mapCtx.fillStyle = grad;
+      mapCtx.fillRect(0, 0, w, h);
+
+      // Decorative Grid Lines (Cartography feel)
+      mapCtx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      mapCtx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 40) {
+        mapCtx.beginPath();
+        mapCtx.moveTo(gx, 0);
+        mapCtx.lineTo(gx, h);
+        mapCtx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 40) {
+        mapCtx.beginPath();
+        mapCtx.moveTo(0, gy);
+        mapCtx.lineTo(w, gy);
+        mapCtx.stroke();
+      }
+
+      // Draw Paths connecting stages
+      for (let i = 0; i < STAGES.length - 1; i++) {
+        const s1 = STAGES[i];
+        const s2 = STAGES[i + 1];
+        const x1 = s1.xPct * w, y1 = s1.yPct * h;
+        const x2 = s2.xPct * w, y2 = s2.yPct * h;
+        const pathUnlocked = gameState.completedStages.includes(s1.id);
+
+        mapCtx.save();
+        mapCtx.beginPath();
+        mapCtx.moveTo(x1, y1);
+        const cx = (x1 + x2) / 2;
+        const cy = (y1 + y2) / 2 - 25;
+        mapCtx.quadraticCurveTo(cx, cy, x2, y2);
+        mapCtx.setLineDash([8, 6]);
+        mapCtx.lineWidth = pathUnlocked ? 4 : 2.5;
+        mapCtx.strokeStyle = pathUnlocked ? '#fbbf24' : 'rgba(148, 163, 184, 0.25)';
+        mapCtx.stroke();
+        mapCtx.restore();
+      }
+
+      // Draw Stage Nodes
+      let nextActiveStage = STAGES.find(s => isStageUnlocked(s.id) && !gameState.completedStages.includes(s.id)) || STAGES[STAGES.length - 1];
+      document.getElementById('map-status-pill').textContent = gameState.completedStages.length === 5
+        ? 'Semua Pos Takluk! 🎉'
+        : `Target: ${nextActiveStage.shortTitle}`;
+
+      STAGES.forEach(stage => {
+        const sx = stage.xPct * w;
+        const sy = stage.yPct * h;
+        const unlocked = isStageUnlocked(stage.id);
+        const completed = gameState.completedStages.includes(stage.id);
+        const isCurrent = unlocked && !completed;
+
+        // Pulsing halo for current active stage
+        if (isCurrent) {
+          const pulseR = 26 + Math.sin(mapTick * 2) * 5;
+          mapCtx.beginPath();
+          mapCtx.arc(sx, sy, pulseR, 0, Math.PI * 2);
+          mapCtx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+          mapCtx.fill();
+        }
+
+        // Node Circle
+        mapCtx.beginPath();
+        mapCtx.arc(sx, sy, 20, 0, Math.PI * 2);
+        mapCtx.fillStyle = completed ? '#059669' : (unlocked ? '#1e293b' : '#0f172a');
+        mapCtx.fill();
+        mapCtx.lineWidth = 3;
+        mapCtx.strokeStyle = completed ? '#34d399' : (unlocked ? stage.color : '#334155');
+        mapCtx.stroke();
+
+        // Emoji Icon
+        mapCtx.font = '18px sans-serif';
+        mapCtx.textAlign = 'center';
+        mapCtx.textBaseline = 'middle';
+        mapCtx.fillText(unlocked ? stage.icon : '🔒', sx, sy);
+
+        // Label Pill below node
+        const label = `${stage.id}. ${stage.shortTitle}`;
+        mapCtx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+        const textW = mapCtx.measureText(label).width + 14;
+        mapCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        mapCtx.beginPath();
+        mapCtx.roundRect(sx - textW / 2, sy + 25, textW, 20, 8);
+        mapCtx.fill();
+        mapCtx.fillStyle = unlocked ? '#f8fafc' : '#64748b';
+        mapCtx.fillText(label, sx, sy + 35);
+
+        // Draw Hero Marker on Current Stage
+        if (isCurrent) {
+          const bounceY = sy - 30 + Math.sin(mapTick * 2.5) * 3;
+          mapCtx.font = '20px sans-serif';
+          mapCtx.fillText(gameState.heroClass === 'knight' ? '⚔️' : '🧙‍♂️', sx, bounceY);
+        }
+      });
+
+      mapAnimFrame = requestAnimationFrame(animateWorldMap);
+    }
+
+    // Handle click on Map Canvas
+    mapCanvas.addEventListener('click', (e) => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      for (const stage of STAGES) {
+        const sx = stage.xPct * mapCanvas.width;
+        const sy = stage.yPct * mapCanvas.height;
+        const dist = Math.hypot(clickX - sx, clickY - sy);
+        if (dist <= 32) {
+          enterStage(stage.id);
+          break;
+        }
+      }
+    });
+
+    function renderStageCards() {
+      const container = document.getElementById('stage-cards-container');
+      container.innerHTML = '';
+
+      STAGES.forEach(stage => {
+        const unlocked = isStageUnlocked(stage.id);
+        const completed = gameState.completedStages.includes(stage.id);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.disabled = !unlocked;
+        card.onclick = () => enterStage(stage.id);
+
+        let statusBadge = '';
+        let borderClass = 'border-slate-800 bg-slate-900/50 opacity-60 cursor-not-allowed';
+
+        if (completed) {
+          statusBadge = '<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">✅ Selesai</span>';
+          borderClass = 'border-emerald-500/40 bg-slate-900/90 hover:border-emerald-400';
+        } else if (unlocked) {
+          statusBadge = '<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 font-bold animate-pulse">🔥 Aktif</span>';
+          borderClass = 'border-amber-400/60 bg-slate-900/95 hover:border-amber-300 shadow-lg';
+        } else {
+          statusBadge = '<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold">🔒 Terkunci</span>';
+        }
+
+        card.className = `rpg-btn w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${borderClass}`;
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-slate-950 border border-slate-700 flex items-center justify-center text-xl shrink-0">
+              ${unlocked ? stage.icon : '🔒'}
+            </div>
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-white">${stage.title}</div>
+              <div class="text-[11px] text-slate-400 line-clamp-1">${stage.subtitle}</div>
+            </div>
+          </div>
+          <div class="shrink-0">${statusBadge}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function returnToMap() {
+      playTone('click');
+      showScreen('screen-map');
+      renderWorldMap();
+    }
+
+    // ==================== 6. STAGE EXPLORATION (POS 1 - 4) ====================
+    function enterStage(stageId) {
+      if (!isStageUnlocked(stageId)) {
+        playTone('error');
+        return;
+      }
+      playTone('click');
+      const stage = STAGES.find(s => s.id === stageId);
+      if (stage.isBoss) {
+        startBossBattle();
+        return;
+      }
+
+      gameState.currentStageId = stageId;
+      gameState.currentStageStep = 0;
+      showScreen('screen-stage');
+      renderStageStep();
+    }
+
+    function testMachine(val) {
+      playTone('click');
+      const res = 2 * val + 3;
+      const box = document.getElementById('machine-output-box');
+      if (box) {
+        box.textContent = `Output Range: f(${val}) = 2(${val}) + 3 = ${res}`;
+      }
+    }
+
+    function renderStageStep() {
+      const stage = STAGES.find(s => s.id === gameState.currentStageId);
+      const step = stage.steps[gameState.currentStageStep];
+      const box = document.getElementById('stage-content-box');
+
+      document.getElementById('stage-step-indicator').textContent = `${stage.shortTitle} • Langkah ${gameState.currentStageStep + 1} / ${stage.steps.length}`;
+
+      if (step.type === 'concept' || step.type === 'example') {
+        box.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-2xl">${stage.icon}</span>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">${step.badge}</span>
+            </div>
+            <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-amber-300 mb-4">${step.title}</h2>
+            ${step.html}
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+            ${gameState.currentStageStep > 0
+              ? `<button onclick="prevStageStep()" class="rpg-btn px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold">⬅️ Sebelumnya</button>`
+              : `<div></div>`
+            }
+            <button onclick="nextStageStep()" class="rpg-btn px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
+              Lanjut Berikutnya ➡️
+            </button>
+          </div>
+        `;
+      } else if (step.type === 'challenge') {
+        box.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-2xl">⚔️</span>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">${step.badge}</span>
+            </div>
+            <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-amber-300 mb-3">${step.title}</h2>
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/95 border border-cyan-500/30 text-sm sm:text-base font-semibold text-white mb-5 leading-relaxed">
+              ${step.question}
+            </div>
+
+            <div id="stage-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${step.options.map((opt, idx) => `
+                <button type="button" onclick="answerStageChallenge(${idx})"
+                  class="stage-opt-btn rpg-btn text-left p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 hover:border-cyan-400 text-sm font-semibold text-slate-100 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-bold text-amber-300 shrink-0">
+                    ${String.fromCharCode(65 + idx)}
+                  </span>
+                  <span>${opt}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="stage-challenge-feedback" class="hidden mt-5 p-4 rounded-2xl border"></div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
+            <button onclick="prevStageStep()" class="rpg-btn px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold">
+              ⬅️ Ulang Materi
+            </button>
+            <button id="btn-complete-stage" onclick="completeCurrentStage()" class="hidden rpg-btn glow-gold px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
+              🎉 Klaim +${stage.xpReward} XP &amp; Lanjut Peta
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function prevStageStep() {
+      playTone('click');
+      if (gameState.currentStageStep > 0) {
+        gameState.currentStageStep--;
+        renderStageStep();
+      }
+    }
+
+    function nextStageStep() {
+      playTone('click');
+      const stage = STAGES.find(s => s.id === gameState.currentStageId);
+      if (gameState.currentStageStep < stage.steps.length - 1) {
+        gameState.currentStageStep++;
+        renderStageStep();
+      }
+    }
+
+    function answerStageChallenge(selectedIdx) {
+      const stage = STAGES.find(s => s.id === gameState.currentStageId);
+      const step = stage.steps[gameState.currentStageStep];
+      const buttons = document.querySelectorAll('.stage-opt-btn');
+      const feedbackBox = document.getElementById('stage-challenge-feedback');
+      const completeBtn = document.getElementById('btn-complete-stage');
+
+      const isCorrect = selectedIdx === step.correctIndex;
+
+      if (isCorrect) {
+        playTone('success');
+        buttons.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === step.correctIndex) {
+            btn.className = 'stage-opt-btn text-left p-4 rounded-2xl bg-emerald-950/70 border-2 border-emerald-400 text-sm font-bold text-emerald-200 flex items-center gap-3';
+          } else {
+            btn.classList.add('opacity-40');
+          }
+        });
+
+        feedbackBox.className = 'mt-5 p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 text-xs sm:text-sm text-emerald-200';
+        feedbackBox.innerHTML = `<div class="font-bold text-emerald-300 mb-1">✅ Jawaban Benar!</div><p>${step.explanation}</p>`;
+        feedbackBox.classList.remove('hidden');
+        completeBtn.classList.remove('hidden');
+      } else {
+        playTone('error');
+        const wrongBtn = buttons[selectedIdx];
+        wrongBtn.classList.add('animate-shake', 'border-rose-500', 'bg-rose-950/50');
+        setTimeout(() => wrongBtn.classList.remove('animate-shake'), 500);
+
+        feedbackBox.className = 'mt-5 p-4 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-xs sm:text-sm text-rose-200';
+        feedbackBox.innerHTML = `<div class="font-bold text-rose-300 mb-1">❌ Belum Tepat!</div><p>Periksa kembali tanda operasi atau syarat penyebutnya, lalu coba pilih opsi lain.</p>`;
+        feedbackBox.classList.remove('hidden');
+      }
+    }
+
+    function completeCurrentStage() {
+      playTone('victory');
+      const stage = STAGES.find(s => s.id === gameState.currentStageId);
+      if (!gameState.completedStages.includes(stage.id)) {
+        gameState.completedStages.push(stage.id);
+        gameState.xp += stage.xpReward;
+      }
+      updateHUD();
+      returnToMap();
+    }
+
+    // ==================== 7. BOSS BATTLE ARENA (POS 5) ====================
+    let bossState = {
+      qIndex: 0,
+      heroHp: 100,
+      bossHp: 600,
+      correctCount: 0,
+      combo: 0
+    };
+
+    function startBossBattle() {
+      playTone('click');
+      bossState = {
+        qIndex: 0,
+        heroHp: 100,
+        bossHp: 600,
+        correctCount: 0,
+        combo: 0
+      };
+
+      document.getElementById('battle-hero-name').textContent = gameState.playerName;
+      document.getElementById('battle-hero-icon').textContent = gameState.heroClass === 'knight' ? '⚔️' : '🧙‍♂️';
+      updateBattleBars();
+      showScreen('screen-boss');
+      renderBossQuestion();
+    }
+
+    function updateBattleBars() {
+      document.getElementById('battle-hero-hp-text').textContent = `${bossState.heroHp} / 100 HP`;
+      document.getElementById('battle-hero-hp-bar').style.width = `${bossState.heroHp}%`;
+
+      document.getElementById('battle-boss-hp-text').textContent = `${bossState.bossHp} / 600 HP`;
+      document.getElementById('battle-boss-hp-bar').style.width = `${Math.round((bossState.bossHp / 600) * 100)}%`;
+
+      const comboBadge = document.getElementById('boss-combo-badge');
+      if (bossState.combo >= 2) {
+        comboBadge.textContent = `🔥 Combo x${bossState.combo}!`;
+        comboBadge.classList.remove('hidden');
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+    }
+
+    function renderBossQuestion() {
+      const q = BOSS_QUESTIONS[bossState.qIndex];
+      document.getElementById('boss-question-counter').textContent = `Gelombang ${bossState.qIndex + 1} / ${BOSS_QUESTIONS.length}`;
+
+      const qArea = document.getElementById('boss-question-area');
+      const fbArea = document.getElementById('boss-feedback-area');
+      fbArea.classList.add('hidden');
+
+      qArea.innerHTML = `
+        <div class="mb-2">
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">${q.tag}</span>
+        </div>
+        <h3 class="text-base sm:text-xl font-bold text-white mb-5 leading-relaxed">${q.question}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${q.options.map((opt, idx) => `
+            <button type="button" onclick="handleBossAnswer(${idx})"
+              class="boss-opt-btn rpg-btn text-left p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 hover:border-amber-400 text-sm font-semibold text-slate-100 flex items-center gap-3">
+              <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-extrabold text-cyan-300 shrink-0">
+                ${String.fromCharCode(65 + idx)}
+              </span>
+              <span>${opt}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function handleBossAnswer(selectedIdx) {
+      const q = BOSS_QUESTIONS[bossState.qIndex];
+      const buttons = document.querySelectorAll('.boss-opt-btn');
+      const fbArea = document.getElementById('boss-feedback-area');
+      const isCorrect = selectedIdx === q.correctIndex;
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.correctIndex) {
+          btn.className = 'boss-opt-btn text-left p-4 rounded-2xl bg-emerald-950/75 border-2 border-emerald-400 text-sm font-bold text-emerald-200 flex items-center gap-3';
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.className = 'boss-opt-btn text-left p-4 rounded-2xl bg-rose-950/75 border-2 border-rose-500 text-sm font-bold text-rose-200 flex items-center gap-3';
+        } else {
+          btn.classList.add('opacity-40');
+        }
+      });
+
+      if (isCorrect) {
+        playTone('success');
+        bossState.correctCount++;
+        bossState.combo++;
+        bossState.bossHp = Math.max(0, bossState.bossHp - 100);
+        gameState.xp += 40 + (bossState.combo * 10);
+      } else {
+        playTone('error');
+        bossState.combo = 0;
+        bossState.heroHp = Math.max(10, bossState.heroHp - 20);
+        const arena = document.getElementById('boss-arena');
+        arena.classList.add('animate-shake');
+        setTimeout(() => arena.classList.remove('animate-shake'), 450);
+      }
+
+      updateBattleBars();
+      updateHUD();
+
+      const isLast = bossState.qIndex === BOSS_QUESTIONS.length - 1;
+      fbArea.className = `mt-3 p-4 rounded-2xl border ${isCorrect ? 'bg-emerald-950/50 border-emerald-500/40' : 'bg-rose-950/50 border-rose-500/40'}`;
+      fbArea.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm">
+            <div class="font-bold ${isCorrect ? 'text-emerald-300' : 'text-rose-300'} mb-1">
+              ${isCorrect ? '⚔️ Serangan Kritis! Golem kehilangan 100 HP!' : '🛡️ Serangan Golem Mengenaimu! (-20 HP)'}
+            </div>
+            <p class="text-slate-200"><strong>Pembahasan:</strong> ${q.explanation}</p>
+          </div>
+          <button onclick="${isLast ? 'finishBossBattle()' : 'nextBossQuestion()'}"
+            class="rpg-btn shrink-0 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg">
+            ${isLast ? '🏆 Selesaikan Pertarungan' : 'Gelombang Berikutnya ➡️'}
+          </button>
+        </div>
+      `;
+      fbArea.classList.remove('hidden');
+    }
+
+    function nextBossQuestion() {
+      playTone('click');
+      bossState.qIndex++;
+      renderBossQuestion();
+    }
+
+    function finishBossBattle() {
+      playTone('victory');
+      const accuracy = Math.round((bossState.correctCount / BOSS_QUESTIONS.length) * 100);
+      gameState.bossScore = accuracy;
+
+      if (!gameState.completedStages.includes(5)) {
+        gameState.completedStages.push(5);
+        gameState.xp += 300;
+      }
+      updateHUD();
+      openReflectionScreen();
+    }
+
+    // ==================== 8. REFLECTION & CERTIFICATE ====================
+    function openReflectionScreen() {
+      playTone('click');
+      showScreen('screen-reflection');
+      if (gameState.reflectionData) {
+        renderCertificate();
+      } else {
+        document.getElementById('reflection-form-view').classList.remove('hidden');
+        document.getElementById('certificate-view').classList.add('hidden');
+      }
+    }
+
+    function submitReflection() {
+      const q1 = document.getElementById('ref-q1').value.trim();
+      const q2 = document.getElementById('ref-q2').value.trim();
+      const q3 = document.getElementById('ref-q3').value.trim();
+      const errBox = document.getElementById('reflection-error');
+
+      if (!q1 || !q2 || !q3) {
+        playTone('error');
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      playTone('victory');
+      gameState.reflectionData = { q1, q2, q3 };
+      gameState.xp += 100;
+      updateHUD();
+      renderCertificate();
+    }
+
+    function renderCertificate() {
+      document.getElementById('reflection-form-view').classList.add('hidden');
+      document.getElementById('certificate-view').classList.remove('hidden');
+
+      document.getElementById('cert-player-name').textContent = gameState.playerName;
+      document.getElementById('cert-player-class').textContent = gameState.heroClass === 'knight' ? '⚔️ Ksatria Aljabar' : '🧙‍♂️ Penyihir Domain';
+      document.getElementById('cert-xp').textContent = `${gameState.xp} XP`;
+      document.getElementById('cert-boss-score').textContent = `${gameState.bossScore}%`;
+
+      let rank = 'Penjaga Menara';
+      if (gameState.bossScore >= 85) rank = 'Grand Master Fungsi';
+      else if (gameState.bossScore >= 65) rank = 'Ksatria Aljabar';
+      document.getElementById('cert-rank').textContent = rank;
+
+      document.getElementById('cert-ref1').textContent = gameState.reflectionData.q1;
+      document.getElementById('cert-ref2').textContent = gameState.reflectionData.q2;
+      document.getElementById('cert-ref3').textContent = gameState.reflectionData.q3;
+    }
+
+    function copyCertificateSummary() {
+      playTone('click');
+      const summary = `SERTIFIKAT EKSPEDISI NEGERI FUNGSI (MATEMATIKA KELAS 11)\n` +
+        `Nama: ${gameState.playerName}\n` +
+        `Kelas Karakter: ${gameState.heroClass === 'knight' ? 'Ksatria Aljabar' : 'Penyihir Domain'}\n` +
+        `Total XP: ${gameState.xp} XP | Skor Ujian Boss: ${gameState.bossScore}%\n\n` +
+        `JURNAL REFLEKSI:\n` +
+        `1. Syarat Pembagian Fungsi: ${gameState.reflectionData.q1}\n` +
+        `2. Tantangan Ketelitian: ${gameState.reflectionData.q2}\n` +
+        `3. Contoh Dunia Nyata: ${gameState.reflectionData.q3}`;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = summary;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      const toast = document.getElementById('copy-toast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function resetFullGame() {
+      playTone('click');
+      gameState.xp = 0;
+      gameState.completedStages = [];
+      gameState.currentStageId = null;
+      gameState.currentStageStep = 0;
+      gameState.bossScore = 0;
+      gameState.reflectionData = null;
+
+      document.getElementById('ref-q1').value = '';
+      document.getElementById('ref-q2').value = '';
+      document.getElementById('ref-q3').value = '';
+      document.getElementById('btn-open-reflection').classList.add('hidden');
+      document.getElementById('game-hud').classList.add('hidden');
+      showScreen('screen-start');
+    }
+
+    // ==================== 9. MODALS (GRIMOIRE & OBJECTIVES) ====================
+    function openGrimoire() {
+      playTone('click');
+      document.getElementById('modal-grimoire').classList.remove('hidden');
+    }
+    function closeGrimoire() {
+      playTone('click');
+      document.getElementById('modal-grimoire').classList.add('hidden');
+    }
+    function openObjectivesModal() {
+      playTone('click');
+      document.getElementById('modal-objectives').classList.remove('hidden');
+    }
+    function closeObjectivesModal() {
+      playTone('click');
+      document.getElementById('modal-objectives').classList.add('hidden');
+    }
+
+    // ==================== 10. INITIALIZATION ====================
+    window.addEventListener('resize', () => {
+      resizeBgCanvas();
+      resizeMapCanvas();
+    });
+
+    window.onload = function () {
+      resizeBgCanvas();
+      animateBg();
+    };
+  </script>
+</body>
+</html>
